@@ -1,0 +1,41 @@
+name: Render 3D Video
+
+on:
+  workflow_dispatch: # Ini supaya kamu bisa klik tombol "Run" manual di GitHub
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20' # Gunakan Node 20 agar stabil
+
+      - name: Install System Dependencies (Virtual Display & OpenGL)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libgl1-mesa-glx libnss3 libdbus-1-3 libatk1.0-0 libgbm-dev libasound2 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libatk-bridge2.0-0 libpango-1.0-0 libcairo2 libcups2
+
+      - name: Install NPM Packages
+        run: npm install
+        working-directory: ./r3f # Sesuaikan jika kamu pakai folder 'vanilla'
+
+      - name: Render Video (Force Software GL)
+        run: |
+          # Jalankan Xvfb sebagai virtual display di background
+          Xvfb :99 -screen 0 1920x1080x24 &
+          export DISPLAY=:99
+          
+          # Render dengan GL swangle (software rendering untuk mesin tanpa GPU)
+          npx remotion render src/index.ts AIHistory out/video.mp4 --gl=swangle --concurrency=2
+        working-directory: ./r3f # Sesuaikan jika kamu pakai folder 'vanilla'
+
+      - name: Upload Video Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-hasil-render
+          path: r3f/out/video.mp4 # Sesuaikan path jika kamu pakai folder 'vanilla'
